@@ -1,0 +1,51 @@
+name: Translate Entire Repository to English
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  translate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install openai
+
+      - name: Run translation script
+        env:
+          # --- OPTION 1: Google Gemini (Default) ---
+          LLM_BASE_URL: "https://generativelanguage.googleapis.com/v1beta/openai/"
+          LLM_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          LLM_MODEL: "gemini-2.5-flash"
+
+          # --- OPTION 2: OpenRouter ---
+          # LLM_BASE_URL: "https://openrouter.ai/api/v1"
+          # LLM_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          # LLM_MODEL: "google/gemini-2.5-flash"
+
+          # --- OPTION 3: NVIDIA NIM ---
+          # LLM_BASE_URL: "https://integrate.api.nvidia.com/v1"
+          # LLM_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          # LLM_MODEL: "meta/llama-3.3-70b-instruct"
+        run: python .github/scripts/translate_all.py
+
+      - name: Create Pull Request with translations
+        uses: peter-evans/create-pull-request@v6
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          commit-message: "chore: translate repository files to English"
+          title: "Translate all files to English"
+          body: "Automated translation of repository files to English."
+          branch: chore/translate-to-english
