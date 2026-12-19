@@ -20,8 +20,8 @@ private val Context.storageGrantDataStore by preferencesDataStore(name = "storag
  * permission for (the user can revoke a grant from system Settings at any time), so the
  * store self-heals on the next read.
  *
- * Serialized form: one line per grant, `content_uridisplay_nameauthority`,
- * lines joined by ``. Control characters chosen so they can't collide with URI /
+ * Serialized form: one line per grant, `content_uri display_name authority`,
+ * lines joined by ` `. Control characters chosen so they can't collide with URI /
  * display-name content.
  */
 class StorageVolumeGrantStore(private val context: Context) {

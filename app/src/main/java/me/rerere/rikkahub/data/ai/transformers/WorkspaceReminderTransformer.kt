@@ -12,19 +12,19 @@ import java.io.ByteArrayOutputStream
 import java.nio.file.Paths
 
 /**
- * Workspace 系统提示注入转换器
+ * Workspace system prompt injection transformer
  *
- * 根据 workspace 状态向系统提示注入不同内容, 让模型"认知"到 workspace 并能在需要时指导用户:
- * - 已绑定且 shell 就绪: 注入完整 <workspace> 引导 (workspace_* 工具可用), 并读取
- *   ~/.agents、/workspace 和会话当前目录中的 AGENTS.md 作为工作区指令。
- * - 已绑定但 shell 未就绪: 注入 <workspace-setup>, 告知模型如何引导用户让 shell 就绪。
- * - 未绑定但存在至少一个 workspace: 注入 <workspace-setup>, 告知模型如何引导用户绑定。
- * - 完全没有 workspace: 不注入。
+ * Injects different content into the system prompt based on the workspace state, allowing the model to "cognize" the workspace and guide the user when needed:
+ * - Bound and shell ready: Injects the full <workspace> guide (workspace_* tools available), and reads
+ *   AGENTS.md from ~/.agents, /workspace, and the session's current directory as workspace instructions.
+ * - Bound but shell not ready: Injects <workspace-setup>, telling the model how to guide the user to make the shell ready.
+ * - Unbound but at least one workspace exists: Injects <workspace-setup>, telling the model how to guide the user to bind one.
+ * - No workspace at all: Does not inject anything.
  *
- * 引导中包含 Rootfs 实际使用的 shell 与发行版, 避免模型默认按 bash / apt 来写命令。
+ * The guide contains the actual shell and distribution used by Rootfs, preventing the model from defaulting to bash / apt for commands.
  *
- * 工具是否真正提供仍由 ChatService.createWorkspaceToolsIfReady 决定 (仅 READY 时提供),
- * 本转换器只扩展模型对 workspace 的认知, 不改变工具可用性。
+ * Whether tools are actually provided is still determined by ChatService.createWorkspaceToolsIfReady (provided only when READY).
+ * This transformer only expands the model's awareness of the workspace and does not change tool availability.
  */
 class WorkspaceReminderTransformer(
     private val workspaceRepository: WorkspaceRepository,
@@ -35,7 +35,7 @@ class WorkspaceReminderTransformer(
     ): List<UIMessage> {
         val workspaceId = ctx.assistant.workspaceId?.toString()
         val workspace = workspaceId?.let { workspaceRepository.getById(it) }
-        // 仅在未解析到绑定的 workspace 时才需要查询是否存在其它 workspace (短路避免多余查询)
+        // Only query for the existence of other workspaces if the bound workspace is not resolved (short-circuit to avoid extra queries)
         val hasAnyWorkspace = workspace != null || workspaceRepository.getAll().isNotEmpty()
 
         val readyWorkspace = workspace?.takeIf { it.shellStatus == WorkspaceShellStatus.READY.name }
@@ -47,12 +47,12 @@ class WorkspaceReminderTransformer(
             distro = readyWorkspace?.let { readDistroName(it.id) },
         ) ?: return messages
 
-        // 与 ChatToolFactory.createWorkspaceToolsIfReady 保持一致: 仅在 shell 就绪时才读取 AGENTS.md 作为工作区指令
+        // Consistent with ChatToolFactory.createWorkspaceToolsIfReady: read AGENTS.md as workspace instructions only when the shell is ready
         if (readyWorkspace != null) {
             prompt += buildAgentsPrompt(readyWorkspace.id, ctx.workspaceCwd)
         }
 
-        // 追加到第一条 system 消息; 若不存在则插入一条
+        // Append to the first system message; if it doesn't exist, insert one
         val systemIndex = messages.indexOfFirst { it.role == MessageRole.SYSTEM }
         return if (systemIndex >= 0) {
             messages.toMutableList().apply {
@@ -66,7 +66,7 @@ class WorkspaceReminderTransformer(
     }
 
     private suspend fun buildAgentsPrompt(workspaceId: String, cwd: String?): String {
-        // ProotShellRunner 将 HOME 固定为 /root；相对 PWD 按 /workspace 解析。
+        // ProotShellRunner fixes HOME to /root; relative PWD is resolved against /workspace.
         val workingDirectory = Paths.get("/workspace")
             .resolve(cwd?.takeIf { it.isNotBlank() } ?: ".")
             .normalize()
@@ -98,7 +98,7 @@ class WorkspaceReminderTransformer(
             readRootfsText(workspaceId, path, MAX_OS_RELEASE_BYTES)?.let(::parseOsReleaseName)
         }
 
-    // 文件不存在、过大或不可读时返回 null, 不影响提示词的其余部分
+    // Returns null if the file does not exist, is too large, or is unreadable, without affecting the rest of the prompt
     private suspend fun readRootfsText(workspaceId: String, path: String, maxBytes: Long): String? =
         try {
             val size = workspaceRepository.rootfsFileSize(workspaceId, path)
@@ -123,13 +123,13 @@ class WorkspaceReminderTransformer(
 }
 
 /**
- * 纯函数: 根据 workspace 状态选择要注入的系统提示, 返回 null 表示不注入。
- * 抽离出来以便单元测试, 不依赖 Android / Repository。
+ * Pure function: Selects the system prompt to inject based on the workspace state, returning null means no injection.
+ * Extracted for unit testing, independent of Android / Repository.
  *
- * - workspace 就绪 (READY): 完整工具引导。
- * - workspace 已绑定但未就绪: 指导用户安装/修复 rootfs。
- * - 未绑定但存在 workspace: 指导用户绑定。
- * - 其它 (无 workspace): null。
+ * - Workspace ready (READY): Full tool guide.
+ * - Workspace bound but not ready: Guides the user to install/repair rootfs.
+ * - Unbound but workspace exists: Guides the user to bind.
+ * - Other (no workspace): null.
  */
 internal fun buildWorkspaceReminder(
     workspace: WorkspaceEntity?,
@@ -151,7 +151,7 @@ internal fun buildWorkspaceReminder(
 
 private const val MAX_DISTRO_NAME_LENGTH = 80
 
-/** 从 os-release 内容中取发行版名称, 优先 PRETTY_NAME, 其次 NAME + VERSION_ID */
+/** Extracts the distribution name from the os-release content, prioritizing PRETTY_NAME, followed by NAME + VERSION_ID */
 internal fun parseOsReleaseName(content: String): String? {
     val values = content.lineSequence()
         .map { it.trim() }
@@ -161,7 +161,7 @@ internal fun parseOsReleaseName(content: String): String? {
         }
     val name = values["PRETTY_NAME"]?.takeIf { it.isNotBlank() }
         ?: listOfNotNull(values["NAME"], values["VERSION_ID"]).joinToString(" ")
-    // 内容来自 Rootfs 内的文件, 拼进系统提示前去掉控制字符并限制长度
+    // Content comes from files inside Rootfs; strip control characters and limit length before appending to the system prompt
     return name.filterNot { it.isISOControl() }.trim().take(MAX_DISTRO_NAME_LENGTH).ifBlank { null }
 }
 
@@ -203,7 +203,7 @@ private fun buildWorkspacePrompt(
 }
 
 /**
- * 已绑定 workspace 但 shell 未就绪 (DISABLED / INSTALLING / BROKEN): 工具不可用, 指导用户使其就绪。
+ * Workspace bound but shell not ready (DISABLED / INSTALLING / BROKEN): Tools are unavailable, guide the user to make it ready.
  */
 private fun buildWorkspaceNotReadyPrompt(workspace: WorkspaceEntity): String = buildString {
     appendLine("<workspace-setup>")
@@ -222,7 +222,7 @@ private fun buildWorkspaceNotReadyPrompt(workspace: WorkspaceEntity): String = b
 }
 
 /**
- * 存在 workspace 但未绑定到当前助手: 工具不可用, 指导用户绑定。
+ * Workspace exists but is not bound to the current assistant: Tools are unavailable, guide the user to bind it.
  */
 private fun buildWorkspaceUnboundPrompt(): String = buildString {
     appendLine("<workspace-setup>")

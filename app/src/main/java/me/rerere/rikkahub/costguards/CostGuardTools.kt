@@ -1,3 +1,5 @@
+File: ./app/src/main/java/me/rerere/rikkahub/costguards/CostGuardTools.kt
+
 package me.rerere.rikkahub.costguards
 
 import kotlinx.coroutines.flow.first

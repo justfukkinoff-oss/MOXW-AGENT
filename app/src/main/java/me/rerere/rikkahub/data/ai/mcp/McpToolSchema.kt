@@ -10,10 +10,10 @@ import me.rerere.ai.core.InputSchema
 private const val REF = "\$ref"
 
 /**
- * 将 MCP 工具的 inputSchema 转成内部 [InputSchema]。
+ * Converts the MCP tool's inputSchema into the internal [InputSchema].
  *
- * [InputSchema.Obj] 不携带 `$defs`，且部分 provider（如 Gemini）不接受 `$ref`，
- * 因此在这里把文档内引用（`#/...`）内联展开，避免发出悬空引用导致整个请求被拒绝。
+ * [InputSchema.Obj] does not carry `$defs`, and some providers (such as Gemini) do not accept `$ref`.
+ * Therefore, in-document references (`#/...`) are inlined and expanded here to prevent dangling references from causing the entire request to be rejected.
  */
 internal fun ToolSchema.toSchema(): InputSchema {
     val properties = properties ?: JsonObject(emptyMap())
@@ -28,14 +28,14 @@ internal fun ToolSchema.toSchema(): InputSchema {
     )
 }
 
-// 值为子 Schema（或子 Schema 数组）的关键字
+// Keywords whose values are sub-schemas (or arrays of sub-schemas)
 private val SCHEMA_KEYWORDS = setOf(
     "items", "prefixItems", "additionalItems", "unevaluatedItems", "contains",
     "additionalProperties", "unevaluatedProperties", "propertyNames",
     "allOf", "anyOf", "oneOf", "not", "if", "then", "else", "contentSchema",
 )
 
-// 值为「名称 -> 子 Schema」映射的关键字
+// Keywords whose values are "name -> sub-schema" mappings
 private val SCHEMA_MAP_KEYWORDS = setOf(
     "properties", "patternProperties", "dependentSchemas", "\$defs", "definitions",
 )
@@ -44,8 +44,8 @@ private fun inlineSchemaMap(schemas: JsonObject, root: JsonObject, resolving: Se
     JsonObject(schemas.mapValues { inlineSchema(it.value, root, resolving) })
 
 /**
- * 只沿承载子 Schema 的关键字向下遍历；`enum`、`const`、`default`、`examples` 等字面量数据
- * 即使含有 `$ref` 字段也原样保留。
+ * Only traverses downwards along keywords that carry sub-schemas; literal data such as `enum`, `const`, `default`, `examples`, etc.,
+ * are preserved as-is even if they contain the `$ref` field.
  */
 private fun inlineSchema(schema: JsonElement, root: JsonObject, resolving: Set<String>): JsonElement {
     if (schema !is JsonObject) return schema
@@ -64,17 +64,17 @@ private fun inlineSchema(schema: JsonElement, root: JsonObject, resolving: Set<S
 
     val target = root.resolvePointer(ref) as? JsonObject
     val expanded = when {
-        // 无法解析的引用（外部 URL、指针不存在）退化为不限制类型
+        // Unresolvable references (external URLs, non-existent pointers) degrade to unconstrained types
         target == null -> emptyMap()
-        // 循环引用无法完全展开，在回到自身的位置只保留类型
+        // Circular references cannot be fully expanded; only retain the type when returning to the same position
         ref in resolving -> target.filterKeys { it == "type" }
         else -> inlineSchema(target, root, resolving + ref) as JsonObject
     }
-    // 与 $ref 同级的关键字（description、default 等）覆盖被引用的定义
+    // Keywords at the same level as $ref (description, default, etc.) override the referenced definition
     return JsonObject(expanded + inlined)
 }
 
-/** 解析文档内 JSON Pointer 引用（如 `#/$defs/Foo`），找不到时返回 null。 */
+/** Resolves an in-document JSON Pointer reference (e.g., `#/$defs/Foo`), returning null if not found. */
 private fun JsonObject.resolvePointer(ref: String): JsonElement? {
     if (!ref.startsWith("#")) return null
     val tokens = ref.removePrefix("#").split("/").drop(1)

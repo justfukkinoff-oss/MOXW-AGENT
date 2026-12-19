@@ -96,14 +96,6 @@ import me.rerere.rikkahub.data.ai.tools.local.telegramSetDefaultChatTool
 import me.rerere.rikkahub.data.ai.tools.local.telegramSetTokenTool
 import me.rerere.rikkahub.data.ai.tools.local.telegramStatusTool
 import me.rerere.rikkahub.data.ai.tools.local.requestSecretTool
-import me.rerere.rikkahub.data.ai.tools.local.saveSshHostTool
-import me.rerere.rikkahub.data.ai.tools.local.secretDeleteTool
-import me.rerere.rikkahub.data.ai.tools.local.secretListTool
-import me.rerere.rikkahub.data.ai.tools.local.sshDownloadTool
-import me.rerere.rikkahub.data.ai.tools.local.sshExecSavedTool
-import me.rerere.rikkahub.data.ai.tools.local.sshExecTool
-import me.rerere.rikkahub.data.ai.tools.local.sshUploadTool
-import me.rerere.rikkahub.data.ai.tools.local.REQUEST_SECRET_TOOL_NAME
 import me.rerere.rikkahub.data.secrets.AgentSecretsStore
 import me.rerere.rikkahub.data.ai.tools.local.writeTextFileTool
 import me.rerere.rikkahub.data.ai.tools.local.showImageTool

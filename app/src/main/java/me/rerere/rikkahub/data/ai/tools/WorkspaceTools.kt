@@ -189,7 +189,7 @@ private fun createEditFileTool(
         require(oldText.isNotEmpty()) { "old_text must not be empty" }
 
         val original = workspaceRepository.readTextInRootfs(workspaceId, path)
-        // 逐级尝试 exact -> line_trimmed -> block_anchor 替换器, 见 TextReplacers.kt
+        // Try exact -> line_trimmed -> block_anchor replacers step by step, see TextReplacers.kt
         val result = try {
             replaceText(original, oldText, newText, replaceAll)
         } catch (e: IllegalArgumentException) {
@@ -206,7 +206,7 @@ private fun createEditFileTool(
                     put("sizeBytes", entry.sizeBytes)
                     put("updatedAt", entry.updatedAt)
                 }.toString(),
-                // diff 存入 metadata 供 UI 渲染 diff view, 不会随工具结果发送给 API
+                // diff is stored in metadata for UI rendering of diff view, and is not sent to the API with tool results
                 metadata = diff?.let { d -> DiffMetadata(diff = d).toMetadata() },
             )
         )
@@ -490,8 +490,8 @@ private suspend fun WorkspaceRepository.readTextInRootfs(
 ): String = readRootfsBuffer(workspaceId, path).toString(Charsets.UTF_8.name())
 
 /**
- * 按 Rootfs 内绝对路径读入内存。路径映射交给 WorkspaceManager, 由它统一处理
- * /workspace、bind mount 与 Rootfs 内部路径。
+ * Read into memory by absolute path inside Rootfs. Path mapping is delegated to WorkspaceManager, which uniformly handles
+ * /workspace, bind mounts, and internal Rootfs paths.
  */
 private suspend fun WorkspaceRepository.readRootfsBuffer(
     workspaceId: String,
@@ -636,7 +636,7 @@ private fun kotlinx.serialization.json.JsonObject.absolutePath(name: String): St
     return path
 }
 
-// 免强制审批的可写安全区: 工作区文件目录、临时目录和技能目录
+// Writable safe zones exempt from forced approval: workspace file directory, temporary directory, and skills directory
 private val WRITABLE_ROOT_PREFIXES = listOf("/workspace", "/tmp", "/skills")
 
 private fun kotlinx.serialization.json.JsonElement.pathOutsideWritableRoots(name: String): Boolean =
@@ -646,7 +646,7 @@ private fun kotlinx.serialization.json.JsonElement.pathOutsideWritableRoots(name
 
 internal fun String.isOutsideWritableRoots(): Boolean {
     val normalized = trimEnd('/').ifBlank { "/" }
-    // 拒绝任何包含 ".." 段的路径, 防止 /workspace/../etc/x 这类字面前缀匹配绕过审批
+    // Reject any path containing ".." segments to prevent literal prefix matching bypasses like /workspace/../etc/x
     if (normalized.split('/').any { it == ".." }) return true
     return WRITABLE_ROOT_PREFIXES.none { prefix ->
         normalized == prefix || normalized.startsWith("$prefix/")
@@ -676,7 +676,7 @@ private fun JsonObjectBuilder.putPathProperty(required: Boolean) {
 }
 
 /**
- * 纯函数: 把递归目录树格式化为紧凑的缩进文本 (面向模型), 命中截断上限时显式提示。
+ * Pure function: Formats a recursive directory tree into compact indented text (for the model), explicitly noting when truncation limits are hit.
  */
 internal fun formatWorkspaceTree(rootPath: String, result: WorkspaceTreeResult): String = buildString {
     append(rootPath.trimEnd('/').ifEmpty { "/" }).append('/')

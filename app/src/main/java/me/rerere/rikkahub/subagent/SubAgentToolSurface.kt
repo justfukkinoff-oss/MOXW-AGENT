@@ -1,3 +1,5 @@
+File: ./app/src/main/java/me/rerere/rikkahub/subagent/SubAgentToolSurface.kt
+
 package me.rerere.rikkahub.subagent
 
 import me.rerere.rikkahub.data.ai.tools.ToolApprovalDefaults

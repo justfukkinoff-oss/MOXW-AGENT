@@ -1,3 +1,5 @@
+File: ./app/src/main/java/me/rerere/rikkahub/data/gemini/GeminiAccount.kt
+
 package me.rerere.rikkahub.data.gemini
 
 import kotlinx.serialization.Serializable

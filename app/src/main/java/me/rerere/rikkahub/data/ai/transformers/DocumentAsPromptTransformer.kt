@@ -68,14 +68,14 @@ object DocumentAsPromptTransformer : InputMessageTransformer {
         return EpubParser.parse(file)
     }
 
-    // 上传文件保存在 filesDir/upload 下, 该目录通过 proot 挂载到 workspace 的 /upload
-    // 返回文件在 workspace 内的绝对路径, 便于 AI 用 workspace 工具直接读取原始文件
+    // Uploaded files are saved under filesDir/upload, which is mounted to /upload in the workspace via proot.
+    // Returns the absolute path of the file within the workspace, making it convenient for the AI to read the raw file directly using workspace tools.
     private fun resolveWorkspacePath(url: String): String? {
         val file = runCatching { url.toUri().toFile() }.getOrNull() ?: return null
         return resolveWorkspacePathForFile(file)
     }
 
-    // 纯函数, 不依赖 android.net.Uri, 以便单元测试覆盖 upload 目录网关判断
+    // Pure function, does not depend on android.net.Uri, to allow unit testing coverage of the upload directory gateway check.
     internal fun resolveWorkspacePathForFile(file: File): String? {
         if (file.parentFile?.name != "upload") return null
         return "/upload/${file.name}"

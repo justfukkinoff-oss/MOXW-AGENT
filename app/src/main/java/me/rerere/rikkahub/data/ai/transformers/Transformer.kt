@@ -21,11 +21,11 @@ class TransformerContext(
 
 interface MessageTransformer {
     /**
-     * 消息转换器，用于对消息进行转换
+     * Message transformer used to transform messages.
      *
-     * 对于输入消息，消息会转换被提供给API模块
+     * For input messages, the messages are transformed before being provided to the API module.
      *
-     * 对于输出消息，会对消息输出chunk进行转换
+     * For output messages, the message output chunks are transformed.
      */
     suspend fun transform(
         ctx: TransformerContext,
@@ -39,9 +39,9 @@ interface InputMessageTransformer : MessageTransformer
 
 interface OutputMessageTransformer : MessageTransformer {
     /**
-     * 一个视觉的转换，例如转换think tag为reasoning parts
-     * 但是不实际转换消息，因为流式输出需要处理消息delta chunk
-     * 不能还没结束生成就transform，因此提供一个visualTransform
+     * A visual transformation, such as converting think tags into reasoning parts,
+     * but does not actually transform the messages, because streaming output needs to handle message delta chunks.
+     * Transformation cannot be performed before generation finishes, hence visualTransform is provided.
      */
     suspend fun visualTransform(
         ctx: TransformerContext,
@@ -51,7 +51,7 @@ interface OutputMessageTransformer : MessageTransformer {
     }
 
     /**
-     * 消息生成完成后调用
+     * Called after message generation is finished.
      */
     suspend fun onGenerationFinish(
         ctx: TransformerContext,

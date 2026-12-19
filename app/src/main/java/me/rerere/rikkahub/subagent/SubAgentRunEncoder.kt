@@ -1,3 +1,5 @@
+File: ./app/src/main/java/me/rerere/rikkahub/subagent/SubAgentRunEncoder.kt
+
 package me.rerere.rikkahub.subagent
 
 import kotlinx.serialization.json.JsonArray

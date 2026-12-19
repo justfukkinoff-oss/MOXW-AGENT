@@ -1,3 +1,5 @@
+File: ./app/src/main/java/me/rerere/rikkahub/data/ai/tools/local/TapTool.kt
+
 package me.rerere.rikkahub.data.ai.tools.local
 
 import android.accessibilityservice.GestureDescription

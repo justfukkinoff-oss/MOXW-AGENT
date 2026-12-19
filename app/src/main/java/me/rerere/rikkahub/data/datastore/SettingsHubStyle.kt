@@ -1,3 +1,5 @@
+File: ./app/src/main/java/me/rerere/rikkahub/data/datastore/SettingsHubStyle.kt
+
 package me.rerere.rikkahub.data.datastore
 
 import kotlinx.serialization.SerialName

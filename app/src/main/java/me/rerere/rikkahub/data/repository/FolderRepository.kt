@@ -41,7 +41,7 @@ class FolderRepository(
         conversationDAO.countInFolder(folderId.toString())
 
     /**
-     * 删除文件夹，先把归属该文件夹的会话 folder_id 清空，再删除文件夹本身（不影响会话）。
+     * Delete the folder. First clear the folder_id of conversations belonging to this folder, then delete the folder itself (without affecting the conversations).
      */
     suspend fun deleteFolder(id: Uuid) {
         conversationDAO.clearFolder(id.toString())

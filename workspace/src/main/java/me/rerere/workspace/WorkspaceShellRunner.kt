@@ -49,7 +49,7 @@ class HostShellRunner : WorkspaceShellRunner {
         if (File("/system/bin/sh").exists()) "/system/bin/sh" else "/bin/sh"
 }
 
-// 单个流保留的最大字符数, 防止命令疯狂输出导致 OOM 或撑爆 LLM 上下文
+// Maximum number of characters retained for a single stream to prevent OOM or overflowing LLM context due to crazy command output
 const val MAX_OUTPUT_CHARS = 128 * 1024
 
 fun Process.readResult(timeoutMillis: Long, stdin: ByteArray? = null): WorkspaceCommandResult {
@@ -57,12 +57,12 @@ fun Process.readResult(timeoutMillis: Long, stdin: ByteArray? = null): Workspace
     val stderr = StreamCollector(errorStream)
     val stdinWriter = stdin?.let { bytes -> StreamWriter(outputStream, bytes) }
     if (stdinWriter == null) {
-        // 没有 stdin 输入时立即关闭管道, 让子进程读到 EOF;
-        // 否则 cat/gh/kubectl 等按 isatty 判断的工具会把这根永不写入的管道当成待输入流而永久阻塞
+        // Immediately close the pipe when there is no stdin input so the child process reads EOF;
+        // otherwise, tools like cat/gh/kubectl that determine status via isatty will treat this never-written pipe as an incoming input stream and block forever
         try {
             outputStream.close()
         } catch (_: IOException) {
-            // 子进程已提前退出导致管道关闭, 忽略
+            // The child process exited early causing the pipe to close, ignore
         }
     }
     try {
@@ -81,9 +81,9 @@ fun Process.readResult(timeoutMillis: Long, stdin: ByteArray? = null): Workspace
             truncated = stdout.truncated || stderr.truncated,
         )
     } catch (e: InterruptedException) {
-        // 调用方线程被中断（如协程取消时的 runInterruptible），杀掉进程避免命令继续执行
+        // Caller thread was interrupted (such as runInterruptible on coroutine cancellation), kill the process to prevent the command from continuing execution
         destroyForcibly()
-        // 进程被杀后 stdout/stderr 会关闭, 这里 join 回收两个采集线程, 避免每次取消泄漏一对线程
+        // Once the process is killed, stdout/stderr will close. Join here to reclaim the two collector threads and avoid leaking a pair of threads on each cancellation
         stdinWriter?.join(1_000)
         stdout.join(1_000)
         stderr.join(1_000)
@@ -102,7 +102,7 @@ private class StreamWriter(
                 output.flush()
             }
         } catch (_: IOException) {
-            // 子进程提前退出或被强杀时 stdin 可能关闭, 忽略即可, 退出状态会由进程本身返回
+            // stdin may close when the child process exits early or is forcibly killed, which can be safely ignored as the exit status will be returned by the process itself
         }
     }.apply {
         isDaemon = true
@@ -129,7 +129,7 @@ private class StreamCollector(
                 while (true) {
                     val read = reader.read(buffer)
                     if (read < 0) break
-                    // 超出上限后继续读到 EOF 并丢弃，否则管道写满会阻塞子进程导致其无法退出
+                    // Continue reading to EOF and discarding after exceeding the limit; otherwise, a full pipe will block the child process, preventing it from exiting
                     synchronized(builder) {
                         val remaining = maxChars - builder.length
                         if (remaining > 0) {
@@ -142,11 +142,11 @@ private class StreamCollector(
                 }
             }
         } catch (_: IOException) {
-            // 进程被强杀（超时/取消）时流会被关闭，阻塞中的 read 会抛 InterruptedIOException 等，
-            // 保留已读取的内容即可；不能让异常逃逸，否则会触发线程默认异常处理导致应用崩溃
+            // The stream will be closed when the process is forcibly killed (timeout/cancellation), and a blocked read will throw InterruptedIOException, etc.,
+            // just keep the already read content; exceptions must not escape, otherwise they will trigger the thread's default exception handler and crash the application
         }
     }.apply {
-        // 设为 daemon: 即使 proot grandchild 残留 fd 导致 read() 永久阻塞, 也不会阻止 JVM 退出
+        // Set as daemon: Even if proot grandchild lingering FDs cause read() to block indefinitely, it will not prevent the JVM from exiting
         isDaemon = true
         start()
     }

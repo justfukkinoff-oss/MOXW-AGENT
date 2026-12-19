@@ -74,7 +74,7 @@ class WebServerManager(
         val startId = ++nextStartId
 
         appScope.launch {
-            // 仅本机模式绑定回环地址
+            // Bind loopback address only in local-only mode
             val host = if (localhostOnly) HOST_LOOPBACK else HOST_ALL_INTERFACES
             val baseState = WebServerState(
                 port = port,
@@ -95,7 +95,7 @@ class WebServerManager(
                 }.start(wait = false)
 
                 _state.value = baseState.copy(isRunning = true)
-                // 仅局域网模式注册 mDNS
+                // Register mDNS only in LAN mode
                 if (!localhostOnly) {
                     runCatching {
                         nsdRegistrar.register(

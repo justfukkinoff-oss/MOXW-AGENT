@@ -1,3 +1,5 @@
+File: ./app/src/main/java/me/rerere/rikkahub/data/telegram/TelegramPollStallTracker.kt
+
 package me.rerere.rikkahub.data.telegram
 
 import java.util.concurrent.atomic.AtomicLong

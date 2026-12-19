@@ -1,3 +1,5 @@
+File: ./app/src/main/java/me/rerere/rikkahub/data/usage/UsageStreamRecorder.kt
+
 package me.rerere.rikkahub.data.usage
 
 import kotlinx.coroutines.flow.Flow

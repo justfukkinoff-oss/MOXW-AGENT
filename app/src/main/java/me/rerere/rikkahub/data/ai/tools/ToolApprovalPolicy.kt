@@ -8,7 +8,7 @@ package me.rerere.rikkahub.data.ai.tools
  * blanket override separately.
  *
  * - [AUTO]: no friction. Side-effecting tools run without prompting — including opaque
- *   relayed `mcp__*` tools (拍板 2026-10-16: Auto must not nag about MCP, an agent build
+ *   relayed `mcp__*` tools (Decision 2026-10-16: Auto must not nag about MCP, an agent build
  *   whose MCP tools all ask is not autonomous). The privilege-escalation floor
  *   ([ToolApprovalDefaults.NO_ALWAYS_ALLOW]) still asks on every call — Auto is "stop asking
  *   me about ordinary work", not "hand over the keystore".
@@ -70,7 +70,7 @@ object ToolApprovalPolicy {
     ): Boolean {
         if (toolName in HUMAN_INPUT_TOOLS) return headless
         if (headless) return true
-        // Auto waives opaque relayed MCP tools (拍板 2026-10-16) but NOT the named floor below.
+        // Auto waives opaque relayed MCP tools (Decision 2026-10-16) but NOT the named floor below.
         if (mode == ApprovalMode.AUTO && isMcpRelayed) return true
         if (isMcpRelayed || toolName in hardFloor) return false
         if (allowedForChat) return true

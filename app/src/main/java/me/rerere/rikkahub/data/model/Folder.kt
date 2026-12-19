@@ -4,7 +4,7 @@ import java.time.Instant
 import kotlin.uuid.Uuid
 
 /**
- * 会话文件夹（助手内分组）。
+ * Chat folder (grouping within assistant).
  */
 data class Folder(
     val id: Uuid = Uuid.random(),

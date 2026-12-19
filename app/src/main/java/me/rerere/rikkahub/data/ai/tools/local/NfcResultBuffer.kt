@@ -1,3 +1,5 @@
+File: ./app/src/main/java/me/rerere/rikkahub/data/ai/tools/local/NfcResultBuffer.kt
+
 package me.rerere.rikkahub.data.ai.tools.local
 
 import kotlinx.coroutines.CompletableDeferred

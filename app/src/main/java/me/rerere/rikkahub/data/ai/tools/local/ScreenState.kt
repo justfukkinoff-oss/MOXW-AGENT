@@ -1,3 +1,5 @@
+File: ./app/src/main/java/me/rerere/rikkahub/data/ai/tools/local/ScreenState.kt
+
 package me.rerere.rikkahub.data.ai.tools.local
 
 import android.app.KeyguardManager

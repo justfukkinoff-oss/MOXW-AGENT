@@ -54,7 +54,7 @@ object AutomationRecorder {
 
     /** Records how an app was entered: `launch_app`, `launch_activity`, `open_url`. */
     fun recordEntry(packageName: String, via: String) {
-        add(packageName, "- 入口 $via")
+        add(packageName, "- Entry $via")
     }
 
     /**

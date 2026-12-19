@@ -1,3 +1,5 @@
+File: ./app/src/main/java/me/rerere/rikkahub/data/datastore/ToolCallStyle.kt
+
 package me.rerere.rikkahub.data.datastore
 
 import kotlinx.serialization.SerialName
@@ -5,10 +7,10 @@ import kotlinx.serialization.Serializable
 import java.net.URI
 
 /**
- * How tool calls are drawn in chat.
+ * How tool calls are rendered in chat.
  *
- * [CLASSIC] is the existing timeline / log style and the default, so installs that
- * never pick a style — and settings written before this field existed — stay unchanged.
+ * [CLASSIC] is the existing timeline / log style and the default, so existing installations that
+ * never select a style — and settings saved before this field existed — remain unchanged.
  */
 @Serializable
 enum class ToolCallStyle {
@@ -17,14 +19,14 @@ enum class ToolCallStyle {
     CLASSIC,
 
     /**
-     * Compact action chips. Tool-only groups drop the timeline; a group that also
-     * contains reasoning keeps the timeline and only swaps the tool icon and title.
+     * Compact action chips. Tool-only groups omit the timeline; a group that also
+     * contains reasoning retains the timeline and only replaces the tool icon and title.
      */
     @SerialName("capsule")
     CAPSULE,
 }
 
-/** Which capsule copy a tool gets. Null means the classic title and icon stay. */
+/** Determines which capsule style a tool receives. Null indicates that the classic title and icon should be kept. */
 enum class CapsuleToolKind {
     SEARCH,
     READ,
@@ -39,8 +41,8 @@ fun capsuleToolKind(toolName: String): CapsuleToolKind? = when (toolName) {
 }
 
 /**
- * Short label for a capsule title. Web tools prefer the host; everything else is
- * the raw argument, truncated so the chip stays one line.
+ * Short label for a capsule title. Web tools prefer the host; everything else uses
+ * the raw argument, truncated to ensure the chip remains on a single line.
  */
 fun capsuleArgumentLabel(raw: String?, preferHost: Boolean, max: Int = 42): String? {
     val value = raw?.trim().orEmpty()

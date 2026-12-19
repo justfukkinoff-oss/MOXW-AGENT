@@ -139,9 +139,9 @@ class WorkspaceFileSystem(
     }
 
     /**
-     * 递归列出目录内容为一棵树 (目录优先, 同级按名称排序, 与 [list] 一致)。
-     * 条目数达到 [WorkspaceConfig.maxListEntries] 或深度超过 [maxDepth] 时截断,
-     * 通过 [WorkspaceTreeResult.truncated] 显式告知调用方。
+     * Recursively lists directory contents as a tree (directories first, siblings sorted by name, consistent with [list]).
+     * Truncates when the number of entries reaches [WorkspaceConfig.maxListEntries] or depth exceeds [maxDepth],
+     * explicitly notifying the caller via [WorkspaceTreeResult.truncated].
      */
     fun tree(root: File, path: String = "", maxDepth: Int = 10): WorkspaceTreeResult {
         val start = resolvePath(root, path)

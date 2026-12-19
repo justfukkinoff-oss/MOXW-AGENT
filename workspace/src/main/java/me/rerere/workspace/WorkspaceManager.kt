@@ -16,12 +16,13 @@ class WorkspaceManager(
     private val fileSystem = WorkspaceFileSystem(config)
     private val background = WorkspaceBackgroundProcesses()
 
-    // 让 startBackground 的启动+注册 与 deleteWorkspace 的 killAll+删除 互斥:
-    // 要么启动先完成(随后被 killAll 杀掉), 要么删除先完成(随后 shellRunner.start 因 rootfs
-    // 缺失而失败并抛出), 不会出现"进程活着但 workspace 目录已删"的孤儿进程
+    // Mutex for startBackground (startup + registration) and deleteWorkspace (killAll + deletion):
+    // Either startup completes first (and is subsequently killed by killAll), or deletion completes first
+    // (subsequently shellRunner.start fails and throws due to a missing rootfs).
+    // This prevents orphan processes where "the process is alive but the workspace directory has been deleted".
     private val backgroundLifecycleLock = Any()
 
-    // 按 target 长度降序, 保证 /a/b 优先于 /a 匹配
+    // Sorted by target length in descending order to ensure /a/b matches before /a
     private val sortedBindMounts = bindMounts.sortedByDescending { it.target.trimEnd('/').length }
 
     init {
@@ -52,7 +53,8 @@ class WorkspaceManager(
     fun rootfsShell(root: String): String = rootfsShell(linuxDir(root))
 
     fun deleteWorkspace(root: String): Boolean = synchronized(backgroundLifecycleLock) {
-        // 先杀掉该 workspace 所有后台进程, 再删目录, 避免进程仍持有已删除目录下的 fd
+        // Kill all background processes for this workspace first, then delete the directory,
+        // preventing processes from retaining file descriptors under the deleted directory.
         killAllBackground(root)
         workspaceDir(root).deleteRecursively()
     }
@@ -137,11 +139,12 @@ class WorkspaceManager(
     }
 
     /**
-     * 把 Rootfs 内的绝对路径映射到宿主机上的真实文件。
+     * Maps an absolute path inside the Rootfs to a real file on the host machine.
      *
-     * bind mount 的 source 本身就是 Android 侧的普通目录, 因此 /skills 这类挂载路径
-     * 可以直接用文件 IO 访问, 无需经过 PRoot; 只是 Rootfs 目录里对应位置是个空挂载点,
-     * 按 [WorkspaceStorageArea.LINUX] 解析必然落空。
+     * The source of a bind mount is itself a regular directory on the Android side, so mount paths
+     * like /skills can be accessed directly using file I/O without going through PRoot; 
+     * it's just that the corresponding location in the Rootfs directory is an empty mount point, 
+     * and resolving it via [WorkspaceStorageArea.LINUX] would inevitably miss.
      */
     fun resolveRootfsPath(root: String, path: String): RootfsLocation {
         val trimmed = path.trim().trimEnd('/').ifBlank { "/" }
@@ -162,7 +165,7 @@ class WorkspaceManager(
             )
         }
 
-        // 内核伪文件系统: 显式拒绝, 而不是回落到一个必然读不到的物理路径
+        // Kernel pseudo-filesystems: explicitly reject rather than falling back to a physical path that cannot be read
         KERNEL_FS_MOUNTS.firstOrNull { trimmed == it || trimmed.startsWith("$it/") }?.let {
             error("$it is a kernel filesystem and cannot be read as a file, use workspace_shell instead")
         }
@@ -179,7 +182,7 @@ class WorkspaceManager(
         outputStream.use { out -> file.inputStream().use { it.copyTo(out) } }
     }
 
-    /** 按 Rootfs 内绝对路径递归列出目录树, 支持 /workspace、bind mount 与 Rootfs 内部路径 */
+    /** Recursively lists the directory tree by absolute path within the Rootfs, supporting /workspace, bind mounts, and internal Rootfs paths */
     fun rootfsTree(root: String, path: String, maxDepth: Int = 10): WorkspaceTreeResult {
         val location = resolveRootfsPath(root, path)
         return fileSystem.tree(location.rootDir, location.relativePath, maxDepth)
@@ -318,24 +321,25 @@ class WorkspaceManager(
         private const val TEMP_DIR = "tmp"
         const val DEFAULT_COMMAND_TIMEOUT_MS = 30_000L
 
-        /** Rootfs 内工作区文件区的挂载点 */
+        /** Mount point for the workspace file area inside the Rootfs */
         const val ROOTFS_WORKSPACE_DIR = "/workspace"
 
-        /** 由宿主机透传的内核伪文件系统, 只能通过 shell 访问 */
+        /** Kernel pseudo-filesystems passed through by the host, accessible only via shell */
         val KERNEL_FS_MOUNTS = listOf("/dev", "/proc", "/sys")
 
         private val ROOT_NAME_REGEX = Regex("[A-Za-z0-9._-]+")
 
-        /** Rootfs 是否可用, 以 /bin/sh 存在为准 */
+        /** Whether the Rootfs is usable, determined by the existence of /bin/sh */
         fun isUsableRootfs(linuxDir: File): Boolean =
             linuxDir.isDirectory && linuxDir.hasRootfsEntry("bin/sh")
 
-        /** Rootfs 内使用的 shell: 优先 bash, 没有时 (如 Alpine minirootfs) 回退到 /bin/sh */
+        /** Shell used inside the Rootfs: bash preferred, falls back to /bin/sh when absent (e.g., Alpine minirootfs) */
         fun rootfsShell(linuxDir: File): String =
             if (linuxDir.hasRootfsEntry("bin/bash")) "/bin/bash" else "/bin/sh"
 
-        // Alpine 等发行版的 /bin/sh 是指向 /bin/busybox 的绝对路径软链, 在宿主机上解析不到目标,
-        // 只有 proot 内才能正确解析, 所以软链本身存在即视为存在
+        // /bin/sh in distributions like Alpine is an absolute path symlink pointing to /bin/busybox,
+        // which cannot be resolved to its target on the host machine and can only be correctly resolved inside proot.
+        // Therefore, the existence of the symlink itself is considered as existence.
         private fun File.hasRootfsEntry(path: String): Boolean {
             val entry = File(this, path)
             return entry.isFile || Files.isSymbolicLink(entry.toPath())
@@ -343,7 +347,7 @@ class WorkspaceManager(
     }
 }
 
-/** Rootfs 内绝对路径在宿主机上的落点 */
+/** Location of a Rootfs absolute path on the host machine */
 data class RootfsLocation(
     val rootDir: File,
     val relativePath: String,

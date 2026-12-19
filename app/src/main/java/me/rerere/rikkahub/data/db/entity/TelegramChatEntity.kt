@@ -1,3 +1,5 @@
+File: ./app/src/main/java/me/rerere/rikkahub/data/db/entity/TelegramChatEntity.kt
+
 package me.rerere.rikkahub.data.db.entity
 
 import androidx.room.Entity

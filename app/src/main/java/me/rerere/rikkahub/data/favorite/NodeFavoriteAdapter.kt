@@ -1,3 +1,5 @@
+File: ./app/src/main/java/me/rerere/rikkahub/data/favorite/NodeFavoriteAdapter.kt
+
 package me.rerere.rikkahub.data.favorite
 
 import me.rerere.rikkahub.data.db.entity.FavoriteEntity

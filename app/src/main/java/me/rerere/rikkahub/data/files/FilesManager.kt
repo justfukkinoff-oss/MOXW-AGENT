@@ -372,7 +372,7 @@ class FilesManager(
             emptyList()
         }
 
-        // 磁盘 -> 数据库：补录尚未登记的文件
+        // Disk -> Database: Register files that haven't been recorded yet
         var inserted = 0
         val diskRelativePaths = HashSet<String>()
         diskFiles.forEach { file ->
@@ -398,7 +398,7 @@ class FilesManager(
             }
         }
 
-        // 数据库 -> 磁盘：清理文件已不存在的孤儿记录
+        // Database -> Disk: Clean up orphan records whose files no longer exist
         var removed = 0
         repository.listByFolder(folder).first().forEach { entity ->
             if (entity.relativePath !in diskRelativePaths && !getFile(entity).isFile) {

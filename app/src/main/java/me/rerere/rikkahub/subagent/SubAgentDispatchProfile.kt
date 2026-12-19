@@ -7,7 +7,7 @@ package me.rerere.rikkahub.subagent
  * selector so the user says "how aggressively should the model delegate" instead of tuning raw
  * concurrency numbers.
  *
- * ★拍板：升级默认 = [NEVER]（绝不）— the safest posture; the user opts *out* of delegation
+ * ★Decision: Upgraded default = [NEVER] — the safest posture; the user opts *out* of delegation
  * deliberately rather than discovering it was on.
  *
  * - [NEVER]: dispatch is disabled. The `subagent_dispatch` tool is not registered; the engine

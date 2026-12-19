@@ -44,7 +44,7 @@ private const val MAX_RECONNECT_ATTEMPTS = 5
 private const val BASE_RECONNECT_DELAY_MS = 1000L
 private const val MAX_RECONNECT_DELAY_MS = 30000L
 
-/** 单个 MCP Server 的全部运行时状态。 */
+/** Full runtime state of a single MCP Server. */
 private class McpSession(initialConfig: McpServerConfig) {
     @Volatile
     var config: McpServerConfig = initialConfig
@@ -86,10 +86,11 @@ internal class McpStatusStore {
 }
 
 /**
- * MCP 连接运行时注册表。
+ * MCP connection runtime registry.
  *
- * 每个 serverId 对应一个 [McpSession]，该 Session 的连接、同步、关闭和重连通过同一把 Mutex 串行执行。
- * Client 只有在 connect 与首次工具同步都成功后才对外可见。
+ * Each serverId corresponds to an [McpSession], whose connection, synchronization, closure, and reconnection
+ * are executed serially via the same Mutex.
+ * The client is visible externally only after both connection and initial tool synchronization succeed.
  */
 internal class McpSessionRegistry(
     private val settingsStore: SettingsStore,
@@ -176,7 +177,7 @@ internal class McpSessionRegistry(
     }
 
     suspend fun addClient(configInput: McpServerConfig) {
-        // SettingsStore 是配置真源。旧任务排队后可能晚于新配置执行，不能再写回旧快照。
+        // SettingsStore is the source of truth for configuration. Old tasks queued up might execute later than new configurations, preventing old snapshots from being written back.
         val desiredConfig = settingsStore.settingsFlow.value.mcpServers.find { it.id == configInput.id }
         if (desiredConfig == null) {
             removeClient(configInput)
@@ -216,8 +217,8 @@ internal class McpSessionRegistry(
     }
 
     /**
-     * 强制对指定 server 做一次完整的断开重连 (mcp_test / 手动 resync 工具用):
-     * 复用 connectSession 的 forceReconnect 路径, 并重置退避计数。
+     * Force a complete disconnect and reconnect for the specified server (used for mcp_test / manual tool resync):
+     * Reuses the forceReconnect path of connectSession and resets the backoff count.
      */
     suspend fun forceResync(serverId: Uuid) {
         val config = settingsStore.settingsFlow.value.mcpServers.firstOrNull { it.id == serverId } ?: return
@@ -375,7 +376,7 @@ internal class McpSessionRegistry(
         }
     }
 
-    /** 合并重复的 onError/onClose 通知，并保证每个 Session 最多只有一个重连任务。 */
+    /** Merge duplicate onError/onClose notifications and ensure each session has at most one reconnection task. */
     private fun requestReconnect(
         configId: Uuid,
         sourceClient: Client?,
@@ -397,7 +398,7 @@ internal class McpSessionRegistry(
                     session.client = null
                     session.connectedConfig = null
                     failedClient?.let { closeClient(it, session.config.commonOptions.name) }
-                    statusStore.update(configId, McpStatus.Error("连接断开，已达最大重连次数"))
+                    statusStore.update(configId, McpStatus.Error("Connection disconnected, maximum reconnection attempts reached"))
                     return@withLock
                 }
 
@@ -494,7 +495,7 @@ internal class McpSessionRegistry(
     }
 }
 
-/** 只包含会影响实际连接的字段；工具开关和 Schema 变化不会触发重连。 */
+/** Contains only fields that affect actual connections; tool toggles and schema changes will not trigger reconnections. */
 internal data class McpConnectionKey(
     val transportType: String,
     val serverUrl: String,
@@ -518,7 +519,7 @@ private fun hasSameConnectionParameters(
 ): Boolean = left != null && right != null && left.connectionKey() == right.connectionKey()
 
 private fun McpServerConfig.resolvedHeaders(): List<Pair<String, String>> {
-    // 设置页“添加请求头”后未填写会留下空名称，OkHttp 会直接抛出 "name is empty"
+    // Leaving headers empty after clicking "Add Request Header" in the settings page leaves a blank name, which OkHttp throws "name is empty" for directly
     val base = commonOptions.headers.filter { it.first.isNotBlank() }
     val token = commonOptions.oauth?.takeIf { it.enabled }?.accessToken
     val hasAuthorization = base.any { it.first.equals("Authorization", ignoreCase = true) }

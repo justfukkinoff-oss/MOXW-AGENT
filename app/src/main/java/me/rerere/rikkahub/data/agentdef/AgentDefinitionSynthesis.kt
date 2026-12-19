@@ -1,3 +1,5 @@
+File: ./app/src/main/java/me/rerere/rikkahub/data/agentdef/AgentDefinitionSynthesis.kt
+
 package me.rerere.rikkahub.data.agentdef
 
 import kotlin.uuid.Uuid

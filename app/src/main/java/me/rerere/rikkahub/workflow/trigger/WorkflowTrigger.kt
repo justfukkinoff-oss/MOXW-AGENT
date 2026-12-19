@@ -1,3 +1,5 @@
+File: ./app/src/main/java/me/rerere/rikkahub/workflow/trigger/WorkflowTrigger.kt
+
 package me.rerere.rikkahub.workflow.trigger
 
 import me.rerere.rikkahub.workflow.model.TriggerSpec

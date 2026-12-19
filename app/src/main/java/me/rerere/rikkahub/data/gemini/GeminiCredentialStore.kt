@@ -1,3 +1,5 @@
+File: ./app/src/main/java/me/rerere/rikkahub/data/gemini/GeminiCredentialStore.kt
+
 package me.rerere.rikkahub.data.gemini
 
 import android.content.Context

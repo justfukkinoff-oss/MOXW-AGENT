@@ -19,10 +19,10 @@ import me.rerere.rikkahub.workflow.repository.WorkflowRepository
 import me.rerere.rikkahub.workflow.trigger.TriggerRegistry
 
 /**
- * Phase 12 — the seven `workflow_*` tools the LLM uses to author and manage workflows.
+ * Phase 12 — the seven `workflow_*` tools used by the LLM to author and manage workflows.
  *
  * `knownToolNamesProvider` is a lambda over the assistant's currently-registered tool
- * names (matches the cron-job pattern at LocalTools.kt:579-580). The list is built by
+ * names (matching the cron-job pattern in LocalTools.kt:579-580). The list is built by
  * the caller after registering everything else, so workflow_create can validate that
  * action tools actually exist on the assistant before persistence.
  *

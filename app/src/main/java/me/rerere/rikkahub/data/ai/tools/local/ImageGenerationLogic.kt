@@ -93,7 +93,7 @@ internal fun sanitizeImageFilenameComponent(name: String): String =
 
 /** The gallery's own filename shape: `<ts>_<model>_<index>.png`. */
 internal fun imageGenFilename(modelName: String, timestamp: Long, index: Int): String =
-    "${timestamp}_${sanitizeImageFilenameComponent(modelName)}_$index.png"
+    "${timestamp}_${sanitizeImageFilenameComponent(modelName)}_${index}.png"
 
 /** The relative path stored in `gen_media.path`, mirroring `ImgGenVM.saveImageToStorage`. */
 internal fun imageGalleryRelativePath(filename: String): String = "images/$filename"

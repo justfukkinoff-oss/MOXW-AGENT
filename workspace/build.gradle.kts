@@ -1,3 +1,5 @@
+File: ./workspace/build.gradle.kts
+
 plugins {
     id("rikkahub.android.library")
     alias(libs.plugins.kotlin.serialization)

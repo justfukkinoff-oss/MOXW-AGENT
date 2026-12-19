@@ -16,7 +16,7 @@ import kotlin.uuid.Uuid
  *
  * Until P2-04 a sub-agent conversation was created straight from its parent's assistant
  * (`SubAgentEngine.executeRun`: `Conversation.ofId(assistantId = parentAsstUuid)`), so the child's
- * surface was the parent's surface — "子 ⊆ 父". That is wrong in both directions:
+ * surface was the parent's surface — "child ⊆ parent". That is wrong in both directions:
  *
  *  - a specialist sub-agent often needs a tool the parent deliberately keeps off its own surface
  *    (a narrow child is the whole point of dispatching one), and

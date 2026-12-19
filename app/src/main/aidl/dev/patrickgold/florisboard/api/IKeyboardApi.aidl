@@ -1,3 +1,5 @@
+File: ./app/src/main/aidl/dev/patrickgold/florisboard/api/IKeyboardApi.aidl
+
 // IKeyboardApi.aidl — the agent-keyboard remote API surface.
 //
 // All methods (except connect()) require the session token returned by

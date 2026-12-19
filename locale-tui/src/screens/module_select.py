@@ -1,3 +1,5 @@
+File: ./locale-tui/src/screens/module_select.py
+
 """Module selection screen."""
 
 from __future__ import annotations

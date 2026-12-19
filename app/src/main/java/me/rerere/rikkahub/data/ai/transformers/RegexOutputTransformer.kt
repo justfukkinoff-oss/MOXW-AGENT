@@ -1,3 +1,5 @@
+File: ./app/src/main/java/me/rerere/rikkahub/data/ai/transformers/RegexOutputTransformer.kt
+
 package me.rerere.rikkahub.data.ai.transformers
 
 import me.rerere.ai.core.MessageRole

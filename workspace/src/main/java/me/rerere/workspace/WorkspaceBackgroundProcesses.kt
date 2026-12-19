@@ -5,13 +5,13 @@ import java.io.InputStream
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
-// 每个流保留的最大字符数（尾部保留，超出部分从头部丢弃）
+// Maximum number of characters retained per stream (tail retention, dropping from the head when exceeded)
 const val MAX_BG_OUTPUT_CHARS = 32 * 1024
 
-// 单个 workspace 允许同时运行的后台进程数上限
+// Upper limit on the number of background processes allowed to run simultaneously per workspace
 const val MAX_BG_PROCESSES = 5
 
-// 单个 workspace 保留的后台任务记录数上限（含已退出的），超出后淘汰最旧的已退出记录
+// Upper limit on the number of background task records retained per workspace (including exited ones); the oldest exited records are evicted when exceeded
 private const val MAX_ENTRIES_PER_ROOT = 16
 
 /**
@@ -146,9 +146,9 @@ class WorkspaceBackgroundProcesses(
     private fun Entry.toStatus(): BackgroundStatus {
         val alive = process.isAlive
         if (!alive) {
-            // 进程刚退出时, drain 线程可能还没来得及把管道里剩余的字节写入 TailBuffer;
-            // 这里等一下(有界), 确保退出后上报的 output 是完整的, 呼应 readResult 里
-            // 对 StreamCollector 的 join(1_000) 处理
+            // When the process has just exited, the drain thread might not have had time to write the remaining bytes in the pipe to the TailBuffer;
+            // wait a bit here (bounded) to ensure the output reported after exit is complete, mirroring the
+            // join(1_000) handling for StreamCollector in readResult
             stdoutDrainer.join(1_000)
             stderrDrainer.join(1_000)
         }
@@ -196,10 +196,10 @@ private class Drainer(stream: InputStream, buffer: TailBuffer) {
                 }
             }
         } catch (_: IOException) {
-            // 进程被强杀或自然退出时流会被关闭，阻塞中的 read 会抛异常，保留已读取内容即可
+            // When the process is forcibly killed or exits naturally, streams are closed, and blocked read() calls will throw an exception. Retaining already-read content is sufficient.
         }
     }.apply {
-        // daemon: 进程若残留 fd 导致 read() 永久阻塞，也不会阻止 JVM 退出
+        // daemon: If the process leaves lingering file descriptors causing read() to block indefinitely, it will not prevent the JVM from exiting
         isDaemon = true
         start()
     }

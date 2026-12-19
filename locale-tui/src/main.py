@@ -21,19 +21,19 @@ def load_config() -> Config:
     config_path = Path(__file__).parent.parent / "config.yml"
 
     if not config_path.exists():
-        click.echo(f"错误：未找到配置文件 {config_path}", err=True)
-        click.echo("请基于模板创建 config.yml 文件。", err=True)
+        click.echo(f"Error: Configuration file not found {config_path}", err=True)
+        click.echo("Please create a config.yml file based on the template.", err=True)
         sys.exit(1)
 
     try:
         config = Config.load(config_path)
     except Exception as e:
-        click.echo(f"错误：加载配置失败 - {e}", err=True)
+        click.echo(f"Error: Failed to load configuration - {e}", err=True)
         sys.exit(1)
 
     # Validate configuration
     if not config.openai_api_key:
-        click.echo("警告：未设置 OPENAI_API_KEY。AI 翻译功能将无法使用。", err=True)
+        click.echo("Warning: OPENAI_API_KEY is not set. AI translation features will not be available.", err=True)
 
     return config
 
@@ -41,9 +41,9 @@ def load_config() -> Config:
 @click.group(invoke_without_command=True)
 @click.pass_context
 def cli(ctx):
-    """Android Locale Manager - 管理和翻译 Android 字符串资源
+    """Android Locale Manager - Manage and translate Android string resources
 
-    不带参数启动 TUI 界面，使用子命令进行命令行操作。
+    Launch the TUI interface without arguments, or use subcommands for CLI operations.
     """
     if ctx.invoked_subcommand is None:
         # No command provided, launch TUI
@@ -54,22 +54,22 @@ def cli(ctx):
 
 @cli.command("test-connection")
 def test_connection():
-    """测试 AI 服务连接
+    """Test AI service connection
 
     \b
-    示例：
+    Example:
         locale-tui test-connection
     """
     config = load_config()
 
     if not config.openai_api_key:
-        click.echo("错误：未设置 OPENAI_API_KEY，无法测试连接。", err=True)
+        click.echo("Error: OPENAI_API_KEY is not set, cannot test connection.", err=True)
         sys.exit(1)
 
-    click.echo("AI 服务配置：")
+    click.echo("AI Service Configuration:")
     click.echo(f"  Base URL: {config.openai_base_url}")
     click.echo(f"  Model: {config.translation_model}")
-    click.echo("正在测试连接...")
+    click.echo("Testing connection...")
 
     async def test_async():
         translator = AITranslator(config)
@@ -77,13 +77,13 @@ def test_connection():
 
     try:
         content = asyncio.run(test_async())
-        click.echo("✓ 连接成功")
+        click.echo("✓ Connection successful")
         if content:
-            click.echo(f"响应: {content}")
+            click.echo(f"Response: {content}")
         else:
-            click.echo("响应为空，但 API 已返回有效结果。")
+            click.echo("Response is empty, but the API returned a valid result.")
     except Exception as e:
-        click.echo(f"✗ 连接失败: {e}", err=True)
+        click.echo(f"✗ Connection failed: {e}", err=True)
         sys.exit(1)
 
 
@@ -94,14 +94,14 @@ def test_connection():
     "--module",
     "-m",
     default=None,
-    help="模块名称（默认使用配置文件中的第一个模块）",
+    help="Module name (defaults to the first module in the configuration)",
 )
-@click.option("--skip-translate", is_flag=True, help="跳过自动翻译，仅添加源语言条目")
+@click.option("--skip-translate", is_flag=True, help="Skip automatic translation, only add source language entry")
 def add(key: str, value: str, module: str, skip_translate: bool):
-    """添加新的语言条目并自动翻译
+    """Add a new language entry and translate it automatically
 
     \b
-    示例：
+    Example:
         locale-tui add hello_world "Hello, World!"
         locale-tui add greeting "Welcome" -m app
         locale-tui add test_key "Test" --skip-translate
@@ -112,38 +112,38 @@ def add(key: str, value: str, module: str, skip_translate: bool):
     if module:
         selected_module = next((m for m in config.modules if m.name == module), None)
         if not selected_module:
-            click.echo(f"错误：未找到模块 '{module}'", err=True)
-            click.echo(f"可用模块：{', '.join(m.name for m in config.modules)}", err=True)
+            click.echo(f"Error: Module '{module}' not found", err=True)
+            click.echo(f"Available modules: {', '.join(m.name for m in config.modules)}", err=True)
             sys.exit(1)
     else:
         if not config.modules:
-            click.echo("错误：配置文件中未定义模块", err=True)
+            click.echo("Error: No modules defined in the configuration", err=True)
             sys.exit(1)
         selected_module = config.modules[0]
 
-    click.echo(f"使用模块: {selected_module.name}")
+    click.echo(f"Using module: {selected_module.name}")
 
     # Get source language
     source_lang = config.get_source_language()
     if not source_lang:
-        click.echo("错误：未配置源语言", err=True)
+        click.echo("Error: Source language not configured", err=True)
         sys.exit(1)
 
     # Resolve res directory
     res_dir = config.project_root / selected_module.res_path
     if not res_dir.exists():
-        click.echo(f"错误：资源目录不存在 {res_dir}", err=True)
+        click.echo(f"Error: Resource directory does not exist {res_dir}", err=True)
         sys.exit(1)
 
     # Add entry to source language file
     source_file = res_dir / "values" / "strings.xml"
-    click.echo(f"添加条目到 {source_file.relative_to(config.project_root)}...")
+    click.echo(f"Adding entry to {source_file.relative_to(config.project_root)}...")
 
     try:
         StringsXmlParser.update_entry(source_file, key, value)
-        click.echo(f"✓ 已添加条目: {key} = {value}")
+        click.echo(f"✓ Added entry: {key} = {value}")
     except Exception as e:
-        click.echo(f"错误：添加条目失败 - {e}", err=True)
+        click.echo(f"Error: Failed to add entry - {e}", err=True)
         sys.exit(1)
 
     # Translate to other languages
@@ -151,10 +151,10 @@ def add(key: str, value: str, module: str, skip_translate: bool):
         target_languages = [lang.code for lang in config.languages if not lang.is_source]
 
         if not target_languages:
-            click.echo("未配置目标语言，跳过翻译。")
+            click.echo("No target languages configured, skipping translation.")
             return
 
-        click.echo(f"开始翻译到 {len(target_languages)} 种语言...")
+        click.echo(f"Starting translation to {len(target_languages)} languages...")
 
         # Create entry for translation
         entry = TranslationEntry(key=key, translations={"values": value})
@@ -172,7 +172,7 @@ def add(key: str, value: str, module: str, skip_translate: bool):
 
                     if key in translations:
                         return lang_code, lang_name, translations[key], None
-                    return lang_code, lang_name, None, "翻译失败（未返回结果）"
+                    return lang_code, lang_name, None, "Translation failed (no result returned)"
                 except Exception as e:
                     return lang_code, lang_name, None, str(e)
 
@@ -180,10 +180,10 @@ def add(key: str, value: str, module: str, skip_translate: bool):
             results = await asyncio.gather(*tasks)
 
             for lang_code, lang_name, translated_value, error in results:
-                click.echo(f"翻译到 {lang_name}...", nl=False)
+                click.echo(f"Translating to {lang_name}...", nl=False)
 
                 if error:
-                    click.echo(f" ✗ 错误: {error}", err=True)
+                    click.echo(f" ✗ Error: {error}", err=True)
                     continue
 
                 entry.set_translation(lang_code, translated_value)
@@ -195,7 +195,7 @@ def add(key: str, value: str, module: str, skip_translate: bool):
                 click.echo(f" ✓ {translated_value}")
 
         asyncio.run(translate_async())
-        click.echo("完成！")
+        click.echo("Done!")
 
 
 @cli.command()
@@ -205,22 +205,22 @@ def add(key: str, value: str, module: str, skip_translate: bool):
     "--lang",
     "-l",
     default=None,
-    help="语言代码（例如：values, values-zh, values-ja），默认为源语言",
+    help="Language code (e.g.: values, values-zh, values-ja), defaults to source language",
 )
 @click.option(
     "--module",
     "-m",
     default=None,
-    help="模块名称（默认使用配置文件中的第一个模块）",
+    help="Module name (defaults to the first module in the configuration)",
 )
 def set(key: str, value: str, lang: str, module: str):
-    """手动设置指定语言的条目值
+    """Manually set the entry value for a specified language
 
     \b
-    示例：
-        locale-tui set hello_world "你好，世界！" -l values-zh
+    Example:
+        locale-tui set hello_world "Hello, World!" -l values-zh
         locale-tui set greeting "Welcome" -l values
-        locale-tui set test_key "テスト" -l values-ja -m app
+        locale-tui set test_key "Test" -l values-ja -m app
     """
     config = load_config()
 
@@ -228,12 +228,12 @@ def set(key: str, value: str, lang: str, module: str):
     if module:
         selected_module = next((m for m in config.modules if m.name == module), None)
         if not selected_module:
-            click.echo(f"错误：未找到模块 '{module}'", err=True)
-            click.echo(f"可用模块：{', '.join(m.name for m in config.modules)}", err=True)
+            click.echo(f"Error: Module '{module}' not found", err=True)
+            click.echo(f"Available modules: {', '.join(m.name for m in config.modules)}", err=True)
             sys.exit(1)
     else:
         if not config.modules:
-            click.echo("错误：配置文件中未定义模块", err=True)
+            click.echo("Error: No modules defined in the configuration", err=True)
             sys.exit(1)
         selected_module = config.modules[0]
 
@@ -244,21 +244,21 @@ def set(key: str, value: str, lang: str, module: str):
     # Resolve res directory
     res_dir = config.project_root / selected_module.res_path
     if not res_dir.exists():
-        click.echo(f"错误：资源目录不存在 {res_dir}", err=True)
+        click.echo(f"Error: Resource directory does not exist {res_dir}", err=True)
         sys.exit(1)
 
     # Target file
     target_file = res_dir / lang / "strings.xml"
-    lang_name = config.get_language_name(lang) if lang != "values" else "源语言"
+    lang_name = config.get_language_name(lang) if lang != "values" else "Source Language"
 
-    click.echo(f"设置 {lang_name} 的条目: {key} = {value}")
-    click.echo(f"目标文件: {target_file.relative_to(config.project_root)}")
+    click.echo(f"Setting entry for {lang_name}: {key} = {value}")
+    click.echo(f"Target file: {target_file.relative_to(config.project_root)}")
 
     try:
         StringsXmlParser.update_entry(target_file, key, value)
-        click.echo(f"✓ 设置成功")
+        click.echo(f"✓ Successfully set")
     except Exception as e:
-        click.echo(f"错误：设置失败 - {e}", err=True)
+        click.echo(f"Error: Failed to set entry - {e}", err=True)
         sys.exit(1)
 
 
@@ -267,13 +267,13 @@ def set(key: str, value: str, lang: str, module: str):
     "--module",
     "-m",
     default=None,
-    help="模块名称（默认使用配置文件中的第一个模块）",
+    help="Module name (defaults to the first module in the configuration)",
 )
 def list_keys(module: str):
-    """列出所有语言条目的键
+    """List keys for all language entries
 
     \b
-    示例：
+    Example:
         locale-tui list-keys
         locale-tui list-keys -m app
     """
@@ -283,11 +283,11 @@ def list_keys(module: str):
     if module:
         selected_module = next((m for m in config.modules if m.name == module), None)
         if not selected_module:
-            click.echo(f"错误：未找到模块 '{module}'", err=True)
+            click.echo(f"Error: Module '{module}' not found", err=True)
             sys.exit(1)
     else:
         if not config.modules:
-            click.echo("错误：配置文件中未定义模块", err=True)
+            click.echo("Error: No modules defined in the configuration", err=True)
             sys.exit(1)
         selected_module = config.modules[0]
 
@@ -296,13 +296,13 @@ def list_keys(module: str):
     source_file = res_dir / "values" / "strings.xml"
 
     if not source_file.exists():
-        click.echo(f"错误：源文件不存在 {source_file}", err=True)
+        click.echo(f"Error: Source file does not exist {source_file}", err=True)
         sys.exit(1)
 
     # Parse and display
     entries = StringsXmlParser.parse(source_file)
 
-    click.echo(f"模块 '{selected_module.name}' 共有 {len(entries)} 个条目：")
+    click.echo(f"Module '{selected_module.name}' has a total of {len(entries)} entries:")
     click.echo()
 
     for key in sorted(entries.keys()):

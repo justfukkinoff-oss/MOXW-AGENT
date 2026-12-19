@@ -1,3 +1,5 @@
+File: ./settings.gradle.kts
+
 pluginManagement {
     includeBuild("build-logic")
 

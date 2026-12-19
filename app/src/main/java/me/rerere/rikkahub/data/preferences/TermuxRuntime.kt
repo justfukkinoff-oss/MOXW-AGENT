@@ -1,3 +1,5 @@
+File: ./app/src/main/java/me/rerere/rikkahub/data/preferences/TermuxRuntime.kt
+
 package me.rerere.rikkahub.data.preferences
 
 /**

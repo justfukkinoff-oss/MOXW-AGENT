@@ -1,8 +1,8 @@
 package me.rerere.rikkahub.data.ai.tools
 
 /**
- * workspace_edit_file 使用的文本替换器, 按 [WorkspaceEditReplacers] 顺序逐级尝试,
- * 前一级找不到任何匹配时才会降级到下一级更宽松的匹配策略。
+ * Text replacer used by workspace_edit_file, tried level by level in the order of [WorkspaceEditReplacers].
+ * It will fall back to the next more lenient matching strategy only when the previous level finds no matches.
  */
 interface TextReplacer {
     val name: String
@@ -30,8 +30,8 @@ val WorkspaceEditReplacers: List<TextReplacer> = listOf(
 )
 
 /**
- * 逐级尝试 [replacers], 使用第一个产生匹配的替换器。
- * 匹配多处且 [replaceAll] 为 false 时抛出 [IllegalArgumentException], 而不是猜测替换哪一处。
+ * Try [replacers] step by step, using the first replacer that produces a match.
+ * Throws [IllegalArgumentException] instead of guessing which location to replace when multiple matches are found and [replaceAll] is false.
  */
 fun replaceText(
     content: String,
@@ -73,7 +73,7 @@ fun replaceText(
 }
 
 /**
- * 第一级: 精确匹配, 非重叠计数, 与 String.replace 语义一致。
+ * Level 1: Exact matching, non-overlapping count, consistent with String.replace semantics.
  */
 object ExactReplacer : TextReplacer {
     override val name: String = "exact"
@@ -90,20 +90,20 @@ object ExactReplacer : TextReplacer {
 }
 
 /**
- * 行级窗口匹配的公共骨架: 把 content 与 old_text 拆成行, 滑动比较窗口,
- * 命中后以匹配处首行的真实缩进重排 new_text。
+ * Common skeleton for line-level window matching: splits content and old_text into lines, slides and compares windows,
+ * and re-indents new_text based on the actual indentation of the first matched line.
  */
 abstract class LineWindowReplacer : TextReplacer {
 
     protected abstract fun windowMatches(windowTrimmed: List<String>, oldTrimmed: List<String>): Boolean
 
-    /** old_text 全为空白行时禁用宽松匹配, 避免命中任意空白区域 */
+    /** Disable loose matching when old_text consists entirely of blank lines, to avoid matching arbitrary whitespace areas */
     protected open fun isApplicable(oldTrimmed: List<String>): Boolean =
         oldTrimmed.any { it.isNotEmpty() }
 
     override fun findMatches(content: String, oldText: String, newText: String): List<TextReplacer.Match> {
         val rawOldLines = oldText.lines()
-        // "foo\n" 语义上是一行, 去掉行尾换行产生的空尾行, new_text 同步处理保持对称
+        // "foo\n" is semantically a single line; drop the trailing empty line caused by the trailing newline, and process new_text synchronously to maintain symmetry
         val dropTrailingEmpty = rawOldLines.size > 1 && rawOldLines.last().isEmpty()
         val oldLines = if (dropTrailingEmpty) rawOldLines.dropLast(1) else rawOldLines
         val oldTrimmed = oldLines.map { it.trim() }
@@ -132,7 +132,7 @@ abstract class LineWindowReplacer : TextReplacer {
 }
 
 /**
- * 第二级: 逐行 trim 后比较, 容忍缩进/行尾空白/CRLF 差异。
+ * Level 2: Compare after trimming each line, tolerating indentation / trailing whitespace / CRLF differences.
  */
 object LineTrimmedReplacer : LineWindowReplacer() {
     override val name: String = "line_trimmed"
@@ -142,7 +142,7 @@ object LineTrimmedReplacer : LineWindowReplacer() {
 }
 
 /**
- * 第三级: old_text 至少 3 行时, 仅用首尾行做锚点匹配, 容忍中间行的细微差异。
+ * Level 3: When old_text has at least 3 lines, use only the first and last lines as anchor matches, tolerating minor differences in middle lines.
  */
 object BlockAnchorReplacer : LineWindowReplacer() {
     override val name: String = "block_anchor"

@@ -83,7 +83,7 @@ fun runJsTool(
             return@Tool err("data_too_large", "data exceeds 64KB cap")
         }
         val secretKey = params["secret_key"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
-        val secret = secretKey?.let { secretsStore.get(skillName, it) }.orEmpty()
+            val secret = secretKey?.let { secretsStore.get(skillName, it) }.orEmpty()
 
         val skillDir = skillManager.getSkillDir(skillName)
             ?: return@Tool err("skill_not_found", "no installed skill named '$skillName'")

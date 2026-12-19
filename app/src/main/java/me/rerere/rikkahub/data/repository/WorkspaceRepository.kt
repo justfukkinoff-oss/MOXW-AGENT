@@ -38,8 +38,8 @@ class WorkspaceRepository(
         for (workspace in workspaces) {
             val dir = manager.workspaceDir(workspace.root)
             if (!dir.exists()) {
-                // 目录缺失时不删除记录(例如恢复备份后工作区文件未随数据库一起恢复),
-                // 仅标记为 BROKEN 以保留记录与助手绑定, 避免误删用户工作区
+                // Do not delete the record when the directory is missing (e.g., workspace files were not restored along with the database after restoring a backup),
+                // only mark it as BROKEN to retain the record and assistant binding, avoiding accidental deletion of the user's workspace
                 Log.w(TAG, "Workspace directory missing, marking as broken: id=${workspace.id}, root=${workspace.root}")
                 if (workspace.shellStatus != WorkspaceShellStatus.BROKEN.name) {
                     updateShellState(workspace.id, WorkspaceShellStatus.BROKEN.name)
@@ -95,7 +95,7 @@ class WorkspaceRepository(
         return true
     }
 
-    /** 名字是否已被其他 workspace 占用（trim 后精确匹配，排除 [excludeId] 自身） */
+    /** Whether the name is already taken by another workspace (exact match after trim, excluding [excludeId] itself) */
     suspend fun isNameTaken(name: String, excludeId: String?): Boolean {
         val target = name.trim()
         return dao.getAll().any { it.id != excludeId && it.name.trim() == target }
@@ -125,7 +125,7 @@ class WorkspaceRepository(
         val workspace = dao.getById(id) ?: return false
         updateShellState(workspace, WorkspaceShellStatus.INSTALLING.name)
         try {
-            // runInterruptible 让协程取消转成线程中断, 打断 install 内阻塞的下载/解压循环
+            // runInterruptible turns coroutine cancellation into thread interruption, interrupting the blocking download/extraction loop inside install
             runInterruptible(Dispatchers.IO) {
                 rootfsInstaller.install(workspace.root, url, onProgress)
             }
@@ -191,9 +191,9 @@ class WorkspaceRepository(
     }
 
     /**
-     * 读取文本用于应用内预览/编辑, 支持两个存储区.
-     * FILES 区走 [WorkspaceManager.readText] (自带大小保护); LINUX 区通过 exportFile 读入内存,
-     * 因此这里对 LINUX 区显式做大小限制, 避免大文件撑爆内存.
+     * Reads text for in-app preview/editing, supporting both storage areas.
+     * The FILES area uses [WorkspaceManager.readText] (with built-in size protection); the LINUX area reads into memory via exportFile,
+     * so an explicit size limit is applied here for the LINUX area to prevent large files from exhausting memory.
      */
     suspend fun readTextForPreview(
         id: String,
@@ -207,7 +207,7 @@ class WorkspaceRepository(
             WorkspaceStorageArea.LINUX -> {
                 val size = manager.fileSize(workspace.root, path, area)
                 require(size <= MAX_PREVIEW_BYTES) {
-                    "文件过大, 无法预览 (${size} bytes)"
+                    "File is too large to preview (${size} bytes)"
                 }
                 ByteArrayOutputStream().use { out ->
                     manager.exportFile(workspace.root, path, area, out)
@@ -258,7 +258,7 @@ class WorkspaceRepository(
         manager.exportFile(workspace.root, path, area, outputStream)
     }
 
-    /** 按 Rootfs 内绝对路径读取文件大小, 支持 /workspace、bind mount 与 Rootfs 内部路径 */
+    /** Reads file size by absolute path within Rootfs, supporting /workspace, bind mounts, and internal Rootfs paths */
     suspend fun rootfsFileSize(
         id: String,
         path: String,
@@ -268,13 +268,13 @@ class WorkspaceRepository(
         manager.rootfsFileSize(workspace.root, path)
     }
 
-    /** Rootfs 内执行命令实际使用的 shell 路径 (/bin/bash 或 /bin/sh) */
+    /** Shell path actually used for executing commands inside Rootfs (/bin/bash or /bin/sh) */
     suspend fun rootfsShell(id: String): String = withContext(Dispatchers.IO) {
         val workspace = dao.getById(id) ?: error("Workspace not found: $id")
         manager.rootfsShell(workspace.root)
     }
 
-    /** 按 Rootfs 内绝对路径导出文件内容, 支持 /workspace、bind mount 与 Rootfs 内部路径 */
+    /** Exports file content by absolute path within Rootfs, supporting /workspace, bind mounts, and internal Rootfs paths */
     suspend fun exportRootfsFile(
         id: String,
         path: String,
@@ -285,7 +285,7 @@ class WorkspaceRepository(
         manager.exportRootfsFile(workspace.root, path, outputStream)
     }
 
-    /** 按 Rootfs 内绝对路径递归列出目录树, 支持 /workspace、bind mount 与 Rootfs 内部路径 */
+    /** Recursively lists the directory tree by absolute path within Rootfs, supporting /workspace, bind mounts, and internal Rootfs paths */
     suspend fun readFolderTree(
         id: String,
         path: String,
@@ -327,7 +327,7 @@ class WorkspaceRepository(
         stdin: ByteArray? = null,
     ): WorkspaceCommandResult {
         val workspace = dao.getById(id) ?: error("Workspace not found: $id")
-        // runInterruptible 让协程取消转化为线程中断，从而打断阻塞的 Process.waitFor 并杀掉进程
+        // runInterruptible turns coroutine cancellation into thread interruption, thereby interrupting the blocking Process.waitFor and killing the process
         return runInterruptible(Dispatchers.IO) {
             manager.ensureWorkspace(workspace.root)
             manager.executeCommand(
@@ -343,11 +343,11 @@ class WorkspaceRepository(
         cwd: String = "",
     ): BackgroundStatus {
         val workspace = dao.getById(id) ?: error("Workspace not found: $id")
-        // 与 executeCommand 用 runInterruptible 相反: 那里取消即意味着杀掉前台进程, 这里
-        // 进程是要在工具调用结束后继续跑的后台任务, 取消(例如外层 withTimeoutOrNull 的共享
-        // turn 预算到期)绝不能打断启动或丢弃刚拿到的 id, 否则进程已经起来(端口已绑定/名额
-        // 已占用), 但调用方永远拿不到 id 去查询或杀掉它。NonCancellable 让启动+注册这一步
-        // 不可被取消、结果不会被丢弃；Dispatchers.IO 仍然只是把阻塞的进程启动挪到后台线程。
+        // Opposite of using runInterruptible with executeCommand: there, cancellation means killing the foreground process; here,
+        // the process is a background task that needs to keep running after the tool call ends. Cancellation (e.g., expiry of the outer withTimeoutOrNull turn budget)
+        // must never interrupt the startup or discard the newly acquired id, otherwise the process is already up (port bound / slot occupied),
+        // but the caller will never get the id to query or kill it. NonCancellable makes the start+register step
+        // non-cancellable and ensures the result is not discarded; Dispatchers.IO still just moves the blocking process startup to a background thread.
         return withContext(NonCancellable + Dispatchers.IO) {
             manager.ensureWorkspace(workspace.root)
             manager.startBackground(workspace.root, command, cwd)

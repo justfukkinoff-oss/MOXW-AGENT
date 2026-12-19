@@ -1,3 +1,5 @@
+File: ./app/src/main/java/me/rerere/rikkahub/data/ai/limits/ConversationReasoningOverrides.kt
+
 package me.rerere.rikkahub.data.ai.limits
 
 import java.util.concurrent.ConcurrentHashMap

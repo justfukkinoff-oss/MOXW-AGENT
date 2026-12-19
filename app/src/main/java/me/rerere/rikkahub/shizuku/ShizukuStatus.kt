@@ -1,3 +1,5 @@
+File: ./app/src/main/java/me/rerere/rikkahub/shizuku/ShizukuStatus.kt
+
 package me.rerere.rikkahub.shizuku
 
 import kotlinx.serialization.json.JsonObject

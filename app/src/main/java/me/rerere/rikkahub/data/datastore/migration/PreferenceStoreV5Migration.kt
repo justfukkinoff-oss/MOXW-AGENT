@@ -1,3 +1,5 @@
+File: ./app/src/main/java/me/rerere/rikkahub/data/datastore/migration/PreferenceStoreV5Migration.kt
+
 package me.rerere.rikkahub.data.datastore.migration
 
 import androidx.datastore.core.DataMigration

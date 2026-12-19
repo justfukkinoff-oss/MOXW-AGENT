@@ -6,11 +6,11 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /**
- * 会话文件夹（助手内分组）。
+ * Conversation folder (assistant inner grouping).
  *
- * 一个文件夹隶属于某个助手（assistant_id），会话通过 [ConversationEntity.folderId] 关联到文件夹。
- * 这里不使用 Room 外键，删除文件夹时由 Repository 层手动把归属会话的 folder_id 清空，
- * 避免级联删除误删会话，也避免外键迁移的复杂度。
+ * A folder belongs to a specific assistant (assistant_id), and conversations are associated with the folder via [ConversationEntity.folderId].
+ * Room foreign keys are not used here. When deleting a folder, the Repository layer manually clears the folder_id of the belonging conversations,
+ * to avoid accidentally deleting conversations due to cascade deletion, and to avoid the complexity of foreign key migrations.
  */
 @Entity(
     tableName = "conversation_folder",

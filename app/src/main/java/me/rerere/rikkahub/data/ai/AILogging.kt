@@ -1,3 +1,5 @@
+File: ./app/src/main/java/me/rerere/rikkahub/data/ai/AILogging.kt
+
 package me.rerere.rikkahub.data.ai
 
 import kotlinx.coroutines.flow.MutableStateFlow

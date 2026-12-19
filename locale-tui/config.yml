@@ -1,9 +1,9 @@
-# locale-tui 配置文件
+# locale-tui configuration file
 
-# 项目根路径 (相对于 locale-tui 目录)
+# Project root path (relative to the locale-tui directory)
 project_root: ".."
 
-# 模块配置
+# Module configuration
 modules:
   - name: "app"
     res_path: "app/src/main/res"
@@ -41,7 +41,7 @@ modules:
       - "rag/src/main/java/**/*.java"
       - "rag/src/main/AndroidManifest.xml"
 
-# 支持的语言列表
+# List of supported languages
 languages:
   - code: "values"
     name: "English"
@@ -57,7 +57,7 @@ languages:
   - code: "values-ru"
     name: "Russian"
 
-# AI 翻译配置
+# AI translation configuration
 translation:
   batch_size: 10
   model: "deepseek-v4-flash"
@@ -82,7 +82,7 @@ translation:
     Respond with a JSON object mapping the same keys to translated values.
     Only output the JSON, no other text.
 
-# 显示设置
+# Display settings
 display:
   column_widths:
     key: 30

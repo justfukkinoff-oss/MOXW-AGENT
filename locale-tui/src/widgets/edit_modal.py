@@ -1,3 +1,5 @@
+File: ./locale-tui/src/widgets/edit_modal.py
+
 """Edit modal widget."""
 
 from __future__ import annotations

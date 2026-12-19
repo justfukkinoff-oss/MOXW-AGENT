@@ -10,7 +10,7 @@ package me.rerere.rikkahub.data.ai.tools
  * picked its own subset of the six fields, so a semantic change — T-04's
  * `subAgentContextRefsEnabled`, T-09's `subAgentToolSurfaceEnabled`, the `modelCanSeeImages`
  * fix for `show_image` — had to be applied in five places or the surfaces silently drifted
- * apart. That is exactly the "路径漂移" this refactor removes.
+ * apart. That is exactly the "path drift" this refactor removes.
  *
  * The functions below take plain values (no `Assistant` / `Model` dependency) so the field
  * choices are unit-testable on a bare JVM; [me.rerere.rikkahub.data.ai.ToolSurfaceResolver]

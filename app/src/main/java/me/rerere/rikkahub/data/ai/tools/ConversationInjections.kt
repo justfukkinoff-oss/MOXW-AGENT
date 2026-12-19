@@ -1,3 +1,5 @@
+File: ./app/src/main/java/me/rerere/rikkahub/data/ai/tools/ConversationInjections.kt
+
 package me.rerere.rikkahub.data.ai.tools
 
 import java.util.concurrent.ConcurrentHashMap

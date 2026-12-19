@@ -94,7 +94,7 @@ internal fun sanitizeVideoFilenameComponent(name: String): String =
 
 /** `<ts>_<model>_<index>.mp4` — the gallery's filename shape, video edition. */
 internal fun videoGenFilename(modelName: String, timestamp: Long, index: Int): String =
-    "${timestamp}_${sanitizeVideoFilenameComponent(modelName)}_$index.mp4"
+    "${timestamp}_${sanitizeVideoFilenameComponent(modelName)}_${index}.mp4"
 
 /** The relative path stored in `gen_media.path`, mirroring the gallery's `videos/<name>`. */
 internal fun videoGalleryRelativePath(filename: String): String = "videos/$filename"

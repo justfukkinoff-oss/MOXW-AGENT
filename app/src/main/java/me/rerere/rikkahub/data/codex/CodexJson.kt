@@ -1,3 +1,5 @@
+File: ./app/src/main/java/me/rerere/rikkahub/data/codex/CodexJson.kt
+
 package me.rerere.rikkahub.data.codex
 
 import kotlinx.serialization.json.Json

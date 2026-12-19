@@ -1,3 +1,5 @@
+File: ./locale-tui/src/app.py
+
 """Main Textual application."""
 
 from __future__ import annotations
